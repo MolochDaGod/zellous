@@ -4,6 +4,9 @@ import { composerLock, LOCK_DM, resolveAuthor } from './frame.js';
 import { pollsFor } from '../features/polls.js';
 import { pollCard, pollPlace } from '../features/poll-controls.js';
 import { runCommand } from '../features/commands.js';
+import { openSystem, openFleetBoard } from '../features/grudge-layer.js';
+import { openTerminalShare } from '../features/terminal-entry.js';
+import { openSourceChannel, askCharacter, askBot, openDeploy } from '../modules/source-chat/index.js';
 import { unfurlText } from '../features/unfurl.js';
 import { toggleSaved } from '../features/saved.js';
 import { addReminder } from '../features/reminders.js';
@@ -171,6 +174,42 @@ export function buildChat({ v, S, call }) {
           inviteContent: (sv) => window.nostrMembership.inviteContent(sv.id, sv.name, sv.iconColor),
         });
         if (cmd.notice) { window.ui.showToast(cmd.notice, 5000, 'info'); setDraft(key, ''); return; }
+        if (cmd.system) {
+          openSystem(cmd.system);
+          if (cmd.system.note) window.ui.showToast(cmd.system.note, 4000, 'info');
+          setDraft(key, '');
+          return;
+        }
+        if (cmd.source) {
+          openSourceChannel(cmd.source.url);
+          setDraft(key, '');
+          return;
+        }
+        if (cmd.character) {
+          askCharacter();
+          setDraft(key, '');
+          return;
+        }
+        if (cmd.bot) {
+          askBot(cmd.bot.text);
+          setDraft(key, '');
+          return;
+        }
+        if (cmd.deploy) {
+          openDeploy();
+          setDraft(key, '');
+          return;
+        }
+        if (cmd.terminal) {
+          openTerminalShare();
+          setDraft(key, '');
+          return;
+        }
+        if (cmd.fleet) {
+          openFleetBoard(cmd.fleet);
+          setDraft(key, '');
+          return;
+        }
         if (cmd.remind) {
           addReminder(cmd.remind.minutes, withoutText({ text: cmd.remind.text, ...reminderOrigin() }));
           const mins = cmd.remind.minutes;

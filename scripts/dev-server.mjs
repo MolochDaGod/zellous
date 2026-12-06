@@ -5,8 +5,11 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import url from 'node:url';
+import os from 'node:os';
+import { spawn } from 'node:child_process';
 import { pagePin } from './ship/pins.mjs';
 import { writeImportmap } from './ship/csp.mjs';
+import { createFleetSource } from './fleet-source.mjs';
 
 const ROOT = path.resolve(process.argv[2] ?? 'docs');
 const PORT = Number(process.env.PORT ?? process.argv[3] ?? 5175);
@@ -66,12 +69,130 @@ function send(res, code, body, headers = {}) {
   res.end(body);
 }
 
+const sourceClients = new Set();
+let spawnLive = false;
+const fleet = createFleetSource();
+
+function sourceEvent(name, data) {
+  const chunk = 'event: ' + name + '\ndata: ' + JSON.stringify(data) + '\n\n';
+  for (const client of sourceClients) client.write(chunk);
+}
+
+function helloPayload() {
+  const snap = fleet.snapshot();
+  return { listener: 'spawn', live: spawnLive, character: snap.character, bot: snap.bot };
+}
+
+async function ingest(text, from, address) {
+  const line = String(text || '').slice(0, 400);
+  if (!line || line.includes('sak_') || line.includes('sbk_')) return;
+  if (address === 'say') {
+    sourceEvent('line', { text: line.slice(0, 200), from: 'bot' });
+    return;
+  }
+  sourceEvent('line', { text: line, from });
+  const update = fleet.pushUpdate(line);
+  if (update) {
+    sourceEvent('deploy', { summary: fleet.snapshot().summary, update });
+    if (from !== 'bot') sourceEvent('line', { text: fleet.ack(update), from: 'bot' });
+    return;
+  }
+  if (address === 'bot' && from !== 'bot') {
+    const said = await fleet.reply(line);
+    sourceEvent('line', { text: said, from: 'bot' });
+  }
+}
+
+function startSpawnListener() {
+  const bin = path.join(os.homedir(), '.bun', 'bin', 'spawn.exe');
+  if (!fs.existsSync(bin)) return;
+  const env = { ...process.env };
+  delete env.SPAWN_TOKEN;
+  env.SPAWN_TOKEN_FILE = path.join(os.homedir(), '.spawn', 'SPAWN_TOKEN');
+  const child = spawn(bin, ['events', '--kind', 'chat_mention'], { env, windowsHide: true });
+  const onLine = (buf) => {
+    for (const line of buf.toString('utf8').split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.includes('sak_') || trimmed.includes('sbk_')) continue;
+      let row = null;
+      try { row = JSON.parse(trimmed); } catch { row = null; }
+      const text = row && (row.message || (row.chat && row.chat.text) || '');
+      if (text) ingest(text, 'spawn', '');
+    }
+  };
+  child.stdout.on('data', onLine);
+  child.stderr.on('data', onLine);
+  child.on('spawn', () => { spawnLive = true; sourceEvent('hello', helloPayload()); });
+  child.on('exit', () => { spawnLive = false; sourceEvent('hello', helloPayload()); });
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > 4096) { reject(new Error('too large')); req.destroy(); return; }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
 const server = http.createServer(async (req, res) => {
   let pathname;
   try {
     pathname = decodeURIComponent(url.parse(req.url).pathname);
   } catch {
     return send(res, 400, 'bad request');
+  }
+  if (pathname === '/fleet-links') {
+    if (req.method !== 'GET') return send(res, 405, 'method');
+    let telegram = { ok: false, name: 'grudagamebot', url: 'https://t.me/grudagamebot', model: '', tools: 0 };
+    try {
+      const response = await fetch('https://grudge-agent-bot-production.up.railway.app/health', { signal: AbortSignal.timeout(8000) });
+      const body = await response.json();
+      telegram = {
+        ok: !!body.ok,
+        name: typeof body.bot === 'string' ? body.bot : 'grudagamebot',
+        url: 'https://t.me/grudagamebot',
+        model: typeof body.model === 'string' ? body.model : '',
+        tools: Number(body.tools) || 0,
+      };
+    } catch { /* public health unread; the t.me link still stands */ }
+    return send(res, 200, JSON.stringify({ telegram }), { 'Content-Type': 'application/json; charset=utf-8' });
+  }
+  if (pathname === '/fleet-deploy') {
+    if (req.method !== 'GET') return send(res, 405, 'method');
+    await fleet.refresh();
+    sourceEvent('hello', helloPayload());
+    return send(res, 200, JSON.stringify(fleet.snapshot()), { 'Content-Type': 'application/json; charset=utf-8' });
+  }
+  if (pathname === '/spawn-source') {
+    if (req.method === 'GET') {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      });
+      sourceClients.add(res);
+      res.write('event: hello\ndata: ' + JSON.stringify(helloPayload()) + '\n\n');
+      req.on('close', () => sourceClients.delete(res));
+      return;
+    }
+    if (req.method === 'POST') {
+      try {
+        const raw = await readBody(req);
+        const body = raw ? JSON.parse(raw) : {};
+        const address = body.address === 'bot' || body.address === 'say' ? body.address : '';
+        await ingest(body.text, 'channel', address);
+        return send(res, 204, '');
+      } catch {
+        return send(res, 400, 'bad request');
+      }
+    }
+    return send(res, 405, 'method');
   }
   const query = url.parse(req.url, true).query;
 
@@ -120,6 +241,8 @@ const server = http.createServer(async (req, res) => {
 const starter = Number(process.env.DIES_WITH || 0);
 if (starter) setInterval(() => { try { process.kill(starter, 0); } catch { process.exit(0); } }, 1000).unref();
 
+fleet.refresh().then(() => sourceEvent('hello', helloPayload())).catch(() => {});
+startSpawnListener();
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`serving ${ROOT} at http://127.0.0.1:${PORT}/`);
   console.log(`nostr-chat: http://127.0.0.1:${PORT}/nostr-chat/`);

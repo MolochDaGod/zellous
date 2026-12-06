@@ -23,5 +23,7 @@ import './voice-thread/index.js';
 import './voice-room/index.js';
 import './voice-rooms/index.js';
 import './share-web/index.js';
+import './grudge-layer/index.js';
+import './source-chat/index.js';
 
 export * from './registry.js';

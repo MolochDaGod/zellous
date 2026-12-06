@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grudge launch</title>
+  <link rel="stylesheet" href="launch.css">
+</head>
+<body>
+  <header>
+    <p class="mark">Grudge</p>
+    <h1>Launch</h1>
+    <p class="lede">Spawn worlds from this machine’s chat. A CDN file is stored as a 12-character key. The file itself stays on the CDN.</p>
+  </header>
+  <main>
+    <section>
+      <h2>Games</h2>
+      <div id="game-list"></div>
+      <label>Hero id
+        <input id="hero" autocomplete="off" spellcheck="false" placeholder="character uuid">
+      </label>
+      <p id="hero-note"></p>
+    </section>
+    <section>
+      <h2>Nostr</h2>
+      <p>The chat and its public relays stay in Zellous on this machine. This page does not open a second relay and does not hold a Spawn token.</p>
+      <p><a id="nostr-local" href="http://127.0.0.1:5175/nostr-chat/">Open the local chat</a></p>
+    </section>
+    <section>
+      <h2>Low-end key</h2>
+      <label>CDN file
+        <input id="asset" spellcheck="false" placeholder="value.&lt;sha256&gt;.glb or an assets URL">
+      </label>
+      <button type="button" id="store-key">Store 12-character key</button>
+      <p id="store-out"></p>
+    </section>
+    <section>
+      <h2>Helper</h2>
+      <p>Puter answers on your account. No provider key is in this page.</p>
+      <label>Ask
+        <input id="ask" placeholder="which door opens Warlords">
+      </label>
+      <button type="button" id="ask-go">Ask</button>
+      <p id="ask-out"></p>
+    </section>
+  </main>
+  <script src="https://js.puter.com/v2/"></script>
+  <script type="module" src="launch.js"></script>
+</body>
+</html>

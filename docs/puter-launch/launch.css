@@ -1,0 +1,96 @@
+:root {
+  color-scheme: light dark;
+  --ink: #1c1914;
+  --paper: #f4efe4;
+  --line: #c9bfae;
+  --mark: #2f6b38;
+  --quiet: #5c564c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f4efe4;
+    --paper: #16140f;
+    --line: #3a3428;
+    --mark: #8fce9a;
+    --quiet: #b7ad9c;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.45 "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+}
+
+header, main { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem 0; }
+
+.mark {
+  margin: 0;
+  color: var(--mark);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h1 { margin: 0.2rem 0 0.4rem; font-size: 2rem; font-weight: 650; }
+
+h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.lede, section p { color: var(--quiet); }
+
+section {
+  border-top: 1px solid var(--line);
+  padding: 1rem 0 1.1rem;
+}
+
+a { color: var(--mark); }
+
+.game {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.game span { font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem; color: var(--quiet); }
+
+label { display: block; margin-top: 0.8rem; font-size: 0.85rem; }
+
+input {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  margin-top: 0.7rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--mark);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+#store-out, #ask-out, #hero-note {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.82rem;
+  word-break: break-all;
+}

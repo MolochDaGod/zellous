@@ -1,4 +1,5 @@
 import { levelFor, leaderboardFor, progressFor } from './xp.js';
+import { systemCommand } from './grudge-layer.js';
 
 const BALL = ['It is certain.', 'Without a doubt.', 'Ask again later.', "Don't count on it.", 'Very doubtful.', 'Yes, definitely.', 'Outlook good.', 'My sources say no.', 'Signs point to yes.', 'Better not tell you now.'];
 
@@ -44,7 +45,28 @@ export function runCommand(raw, me, env = {}) {
       if (!(mins > 0 && mins <= 7 * 24 * 60)) return { notice: 'pick between 1 minute and 7 days' };
       return { remind: { minutes: mins, text: r[3].slice(0, 160) } };
     }
-    case 'help': return { notice: '/invite /remind /rank /top /shrug /tableflip /unflip /lenny /me /spoiler /poll /roll /coinflip /8ball' };
+    case 'internal':
+    case 'containers':
+    case 'glb':
+    case 'pipeline':
+      return { system: systemCommand(cmd.toLowerCase(), rest) };
+    case 'source':
+      return { source: { url: rest.trim() } };
+    case 'legion':
+      return { system: { cmd: 'legion', label: 'Legion', url: 'https://ai.grudge-studio.com/' } };
+    case 'terminal':
+      return { terminal: true };
+    case 'telegram':
+    case 'canonical':
+    case 'engines':
+      return { fleet: cmd.toLowerCase() };
+    case 'character':
+      return { character: true };
+    case 'bot':
+      return rest.trim() ? { bot: { text: rest.trim().slice(0, 400) } } : { notice: 'usage: /bot say something' };
+    case 'deploy':
+      return { deploy: true };
+    case 'help': return { notice: '/invite /remind /rank /top /shrug /tableflip /unflip /lenny /me /spoiler /poll /roll /coinflip /8ball /internal /containers /glb /pipeline /source /character /bot /deploy /legion /terminal /telegram /canonical /engines' };
     default: return { notice: 'unknown command /' + cmd + '. try /help' };
   }
 }

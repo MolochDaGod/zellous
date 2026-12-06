@@ -171,6 +171,7 @@ export default {
     '../docs/css': 'css',
     '../docs/js': 'js',
     '../docs/assets': 'assets',
+    '../docs/grudge-layer': 'grudge-layer',
   },
   render: async (ctx) => {
     const site = ctx.readGlobal('site') || {};
